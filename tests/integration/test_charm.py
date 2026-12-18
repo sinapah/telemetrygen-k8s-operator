@@ -27,8 +27,9 @@ def test_deploy(charm: pathlib.Path, juju: jubilant.Juju):
     juju.deploy(charm, app="telemetrygen", resources=resources, trust=True)
     juju.deploy("opentelemetry-collector-k8s", app="otelcol", channel="dev/edge", trust=True)
     juju.integrate("telemetrygen:send-otlp", "otelcol:receive-otlp")
+    # Otelcol won't be active without having backends to send to.
     juju.wait(
-        lambda status: jubilant.all_active(status, "telemetrygen", "otelcol"),
+        lambda status: jubilant.all_active(status, "telemetrygen"),
         timeout=1200,
     )
 
