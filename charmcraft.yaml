@@ -1,0 +1,65 @@
+type: charm
+name: telemetrygen-k8s
+title: Telemetrygen K8s
+summary: Generate synthetic OTLP traces, metrics and logs on Juju Kubernetes.
+description: |
+  Telemetrygen K8s runs the OpenTelemetry telemetrygen load generator as Pebble
+  services, one per enabled signal, and sends the generated OTLP data over gRPC
+  to an OTLP endpoint provided through the `send-otlp` relation (for example
+  opentelemetry-collector-k8s).
+
+  Each signal is controlled by a rate config option. A rate of 0 disables that
+  signal.
+
+base: ubuntu@26.04
+platforms:
+  amd64:
+
+assumes:
+  - juju >= 3.6
+  - k8s-api
+
+parts:
+  charm:
+    plugin: uv
+    source: .
+    build-packages:
+      - git
+    build-snaps:
+      - astral-uv
+
+containers:
+  telemetrygen:
+    resource: telemetrygen-image
+
+resources:
+  telemetrygen-image:
+    type: oci-image
+    description: OCI image for the telemetrygen workload.
+    upstream-source: ghcr.io/sinapah/telemetrygen-rock/telemetrygen:0.167.0-26.04_edge
+
+requires:
+  send-otlp:
+    interface: otlp
+    limit: 1
+    description: |
+      Sends generated telemetry to an OTLP endpoint, such as the `receive-otlp`
+      endpoint of opentelemetry-collector-k8s. Only gRPC endpoints are used.
+
+config:
+  options:
+    traces-rate:
+      type: int
+      default: 1
+      description: |
+        Rate passed to `telemetrygen traces --rate`. Set to 0 to disable traces.
+    metrics-rate:
+      type: int
+      default: 1
+      description: |
+        Rate passed to `telemetrygen metrics --rate`. Set to 0 to disable metrics.
+    logs-rate:
+      type: int
+      default: 1
+      description: |
+        Rate passed to `telemetrygen logs --rate`. Set to 0 to disable logs.
